@@ -720,7 +720,7 @@ function NavItem({
 export default function App() {
   const [scanState, setScanState] = useState<ScanState>("idle");
   const [visibleFields, setVisibleFields] = useState<number>(0);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(window.innerWidth < 768);
   const [activeNav, setActiveNav] = useState("Scan Card");
   const [hasUploadedCard, setHasUploadedCard] = useState(false);
   const [uploadedFileName, setUploadedFileName] = useState("");
@@ -761,7 +761,16 @@ export default function App() {
     setUploadedFileName("");
   };
 
-  useEffect(() => () => clearTimers(), []);
+  useEffect(() => {
+    const handleResize = () => {
+      setSidebarCollapsed(window.innerWidth < 768);
+    };
+    window.addEventListener("resize", handleResize);
+    return () => {
+      clearTimers();
+      window.removeEventListener("resize", handleResize);
+    };
+  }, []);
 
   const isCompleted = scanState === "completed";
   const isScanning = scanState === "scanning" || scanState === "uploading";
@@ -796,9 +805,21 @@ export default function App() {
         .field-row { opacity: 0; animation: slideUp 0.35s ease forwards; }
       `}</style>
 
+      {/* Mobile Sidebar Overlay */}
+      {!sidebarCollapsed && (
+        <div
+          className="fixed inset-0 bg-black/40 backdrop-blur-xs z-40 md:hidden transition-opacity duration-300"
+          onClick={() => setSidebarCollapsed(true)}
+        />
+      )}
+
       {/* ─────────────────── SIDEBAR ─────────────────── */}
       <aside
-        className="flex-shrink-0 flex flex-col bg-white border-r border-gray-100 transition-all duration-300 ease-in-out"
+        className={`
+          fixed inset-y-0 left-0 z-50 md:relative md:translate-x-0
+          flex-shrink-0 flex flex-col bg-white border-r border-gray-100 transition-all duration-300 ease-in-out
+          ${sidebarCollapsed ? "-translate-x-full md:translate-x-0" : "translate-x-0"}
+        `}
         style={{
           width: sidebarCollapsed ? 72 : 240,
           boxShadow: "2px 0 20px rgba(0,0,0,0.04)",
@@ -869,7 +890,7 @@ export default function App() {
         {/* Collapse toggle */}
         <button
           onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-          className="absolute top-6 -right-3 w-6 h-6 rounded-full bg-white border border-gray-200 flex items-center justify-center shadow-sm hover:shadow-md transition-all duration-200 hover:border-indigo-300 z-50"
+          className="absolute top-6 -right-3 w-6 h-6 rounded-full bg-white border border-gray-200 hidden md:flex items-center justify-center shadow-sm hover:shadow-md transition-all duration-200 hover:border-indigo-300 z-50"
           style={{ boxShadow: "0 2px 8px rgba(0,0,0,0.1)" }}
         >
           <PanelLeft
@@ -883,12 +904,20 @@ export default function App() {
       <main className="flex-1 flex flex-col min-w-0 bg-[#F8FAFC] overflow-hidden">
         {/* Top bar */}
         <header
-          className="flex items-center justify-between px-6 py-4 bg-white border-b border-gray-100"
+          className="flex items-center justify-between px-4 md:px-6 py-4 bg-white border-b border-gray-100"
           style={{ boxShadow: "0 2px 12px rgba(0,0,0,0.03)" }}
         >
-          <div>
-            <h1 className="text-lg font-bold text-gray-900">Business Card Scanner</h1>
-            <p className="text-xs text-gray-400 mt-0.5">AI-powered extraction with 98% accuracy</p>
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+              className="md:hidden p-2 -ml-1 rounded-xl hover:bg-gray-50 text-gray-500 hover:text-indigo-600 transition-colors"
+            >
+              <PanelLeft size={20} />
+            </button>
+            <div>
+              <h1 className="text-base md:text-lg font-bold text-gray-900 leading-tight">Business Card Scanner</h1>
+              <p className="text-[10px] md:text-xs text-gray-400 mt-0.5">AI-powered extraction with 98% accuracy</p>
+            </div>
           </div>
           <div className="flex items-center gap-3">
             {/* Search */}
@@ -918,7 +947,7 @@ export default function App() {
         </header>
 
         {/* Content area */}
-        <div className="flex-1 overflow-y-auto p-6">
+        <div className="flex-1 overflow-y-auto p-4 md:p-6">
 
           <div className="space-y-4">
             {/* Top row: Upload Card & Live Scan Preview */}
